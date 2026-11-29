@@ -57,7 +57,85 @@ keep the full-res one for the lightbox.
 **Theming:** give each bucket a mood that matches its content — dark/neon for moody, light for
 soft/pastel, off-white/paper for vintage — via a per-section CSS scope (`#bucketA .card{…}`). The
 products are the star; don't let chrome upstage them. Responsive grid
-(`repeat(auto-fill,minmax(300px,1fr))`), single column on phones, no horizontal scroll.
+(`repeat(auto-fill,minmax(300px,1fr))`), no horizontal scroll, and on phones the row layout below.
+
+## Phone layout: rows that open on tap
+
+A full card is taller than a phone screen, so eighty of them in one column is a page nobody
+finishes. Under 600px every card renders as a **row** (thumbnail, shop, title, price, "Details")
+and opens into the full card on tap. Eighty rows come to about twenty screens; the same cards
+full-size came to about a hundred. Desktop is untouched.
+
+Markup: one button inside the card body, straight after the price.
+
+```html
+<button class="more" type="button" aria-expanded="false">Details ▾</button>
+```
+
+CSS, after the card rules. Class names are the card's own parts; rename to match the page.
+
+```css
+.card[hidden]{display:none!important}   /* see the first trap below */
+.more{display:none}
+@media (max-width:600px){
+  section{padding:30px 0 26px}
+  .intro{font-size:15px;margin-bottom:16px}
+  .grid{grid-template-columns:1fr;gap:8px}
+  .more{display:block;font:500 12px monospace;color:var(--muted);background:none;border:0;padding:0;text-align:left;cursor:pointer;touch-action:manipulation}
+  .card.open .more{order:99;text-align:center;color:var(--ink);border:1.5px solid var(--hair);padding:9px 12px;margin-top:2px}
+  .card:not(.open){display:grid;grid-template-columns:104px 1fr;cursor:pointer}
+  .card:not(.open) .media{border-bottom:0;border-right:1.5px solid var(--ink);display:flex;align-items:center}
+  .card:not(.open) .main{width:104px;height:104px;aspect-ratio:auto;cursor:pointer}
+  .card:not(.open) .noimg{width:104px;height:100%;min-height:104px;aspect-ratio:auto;font-size:13px;padding:6px}
+  .card:not(.open) .thumbs,.card:not(.open) .variant,.card:not(.open) .chips,.card:not(.open) .note,
+  .card:not(.open) .rating,.card:not(.open) .actions{display:none}
+  .card:not(.open) .body{padding:9px 12px;gap:3px;justify-content:center;min-width:0}
+  .card:not(.open) h3{font-size:16px}
+  .card:not(.open) .shop{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card:not(.open) .rank{top:5px;left:5px;font-size:10.5px;padding:0 5px}
+  .card:not(.open) .got{top:auto;bottom:6px;right:6px;font-size:11px}   /* every corner badge */
+}
+```
+
+JS: one function, and two branches in the page's delegated click handler, placed **before** the
+thumbnail and lightbox branches so a tap on a row's picture opens the row.
+
+```js
+const PHONE = matchMedia('(max-width:600px)');
+function openCard(c, on){
+  c.classList.toggle('open', on);
+  const b = c.querySelector('.more'); b.setAttribute('aria-expanded', on); b.textContent = on ? 'Close ▴' : 'Details ▾';
+  if (!on) c.scrollIntoView({block:'nearest'});   // closing a tall card shouldn't strand the reader
+}
+// inside document.addEventListener('click', e => { … })
+const more = e.target.closest('.more');
+if (more){ const c = more.closest('.card'); openCard(c, !c.classList.contains('open')); return; }
+const shut = e.target.closest('.card:not(.open)');
+if (shut && PHONE.matches && !e.target.closest('a,button')){ openCard(shut, true); return; }
+```
+
+Three traps:
+
+- **Filters stop hiding cards** (this one reached a live page). `.card:not(.open){display:grid}` outranks `.card[hidden]{display:none}`,
+  so filtered-out cards stay on screen while the chip counts go on changing. The `!important` on
+  the hidden rule is the fix. A filter that hides cards another way (a class, a body class) needs
+  the same check.
+- **Corner badges collide.** Anything absolutely positioned on the card (rank, "bought", a pick
+  star, a centred stamp) was placed for a 4:3 picture and lands on the title in a row. Give each a
+  small corner position under `.card:not(.open)`, and where two badges would share a corner, show
+  the one a shopper needs (bought beats picked).
+- **Jump links land on a row.** A "top picks" link that scrolls to a card should also open it on a
+  phone: `if (PHONE.matches) openCard(card, true)` before the scroll.
+
+A filtered phone list reads shorter still if a section with no matching cards hides itself
+(`section.hidden = n === 0`). Do that only on a page with no jump nav, so that no link points at
+a hidden section.
+
+Done when, at 375px wide: every filter chip leaves exactly its count of cards displayed
+(count `getComputedStyle(card).display !== 'none'`, not the `hidden` attribute), a row opens and
+closes, the page has no horizontal scroll, and a phone screenshot shows a row with each badge the
+page uses. A browser that has the page cached will pass or fail on the old CSS: reload with a
+fresh query string after a rebuild.
 
 ## Link back to the skill — optional, but appreciated
 

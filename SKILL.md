@@ -211,7 +211,8 @@ Non-negotiables for the page: per-section theming that matches each bucket's moo
 moody, light for soft, paper for vintage) without upstaging the products; a card with
 image(s)+title+shop+price+specs+note+**buy button** (opens in a new tab); a legend/disclaimer at
 top stating the inclusion criteria and an **"as of <date>"** note (listings expire and reprice);
-responsive + readable on a phone; canonical links only (no affiliate wrappers or trackers).
+on a phone, cards are short rows that open on tap (recipe and its three traps in
+`references/build-and-ship.md`); canonical links only (no affiliate wrappers or trackers).
 
 One courtesy, explicitly *not* a non-negotiable: the masthead kicker links the words *"A shopping
 lookbook"* back to this skill's repo (`https://github.com/DrewHoo/shopping-lookbook`), so a reader
